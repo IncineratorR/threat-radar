@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ThreatRadar - Cybersecurity Threat Intelligence</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body class="bg-gray-950 text-white min-h-screen">
+    <header class="border-b border-gray-800 bg-gray-950/80 backdrop-blur-xl sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-rose-500 to-red-600 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-radar text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold bg-gradient-to-r from-rose-400 to-red-400 bg-clip-text text-transparent">ThreatRadar</h1>
+                    <p class="text-xs text-gray-500">Cybersecurity Threat Intelligence Dashboard</p>
+                </div>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold" style="background:{{dashboard.threat_color}}15;color:{{dashboard.threat_color}};border:1px solid {{dashboard.threat_color}}30">
+                THREAT LEVEL: {{dashboard.threat_level}}
+            </span>
+        </div>
+    </header>
+    <main class="max-w-7xl mx-auto px-6 py-8">
+        <!-- Stats -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 text-center">
+                <div class="text-3xl font-black text-white">{{dashboard.total_cves}}</div>
+                <div class="text-xs text-gray-500">Tracked CVEs</div>
+            </div>
+            <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 text-center">
+                <div class="text-3xl font-black text-red-400">{{dashboard.critical_count}}</div>
+                <div class="text-xs text-gray-500">Critical</div>
+            </div>
+            <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 text-center">
+                <div class="text-3xl font-black text-orange-400">{{dashboard.exploited_count}}</div>
+                <div class="text-xs text-gray-500">Actively Exploited</div>
+            </div>
+            <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 text-center">
+                <div class="text-3xl font-black text-yellow-400">7</div>
+                <div class="text-xs text-gray-500">Threat Categories</div>
+            </div>
+        </div>
+
+        <div class="grid lg:grid-cols-3 gap-8">
+            <!-- CVE Feed -->
+            <div class="lg:col-span-2">
+                <h2 class="text-lg font-semibold mb-4"><i class="fas fa-list text-red-400 mr-2"></i>Recent Critical CVEs</h2>
+                <div class="space-y-3">
+                    {% for cve in dashboard.recent_cves %}
+                    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 hover:border-gray-600 transition cursor-pointer" onclick="showCVE('{{cve.id}}')">
+                        <div class="flex items-start justify-between mb-2">
+                            <div>
+                                <span class="text-sm font-mono text-red-400">{{cve.id}}</span>
+                                <h3 class="text-sm font-medium text-gray-200 mt-1">{{cve.title}}</h3>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded text-xs font-bold bg-red-500/10 text-red-400">CVSS {{cve.cvss}}</span>
+                                {% if cve.exploited_in_wild %}
+                                <span class="px-2 py-0.5 rounded text-xs bg-yellow-500/10 text-yellow-400">🔥 In Wild</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-400">{{cve.description}}</p>
+                        <div class="flex flex-wrap gap-1 mt-2">
+                            {% for a in cve.affected %}
+                            <span class="px-2 py-0.5 bg-gray-800 rounded text-xs text-gray-500">{{a}}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- Vulnerability Scanner -->
+                <h2 class="text-lg font-semibold mb-4 mt-8"><i class="fas fa-search text-blue-400 mr-2"></i>Quick Scan</h2>
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
+                    <div class="flex gap-3">
+                        <input type="text" id="scanTarget" placeholder="Enter domain, IP, or hostname..." class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                        <button onclick="runScan()" class="bg-blue-600 hover:bg-blue-500 px-6 py-2 rounded-lg text-sm font-medium transition">Scan</button>
+                    </div>
+                    <div id="scanResults" class="mt-4"></div>
+                </div>
+                
+                <!-- Tech Stack Risk Assessment -->
+                <h2 class="text-lg font-semibold mb-4 mt-8"><i class="fas fa-layer-group text-emerald-400 mr-2"></i>Tech Stack Risk Assessment</h2>
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
+                    <input type="text" id="techStack" placeholder="Enter technologies (comma separated): e.g., Jenkins, FortiOS, xz-utils" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+                    <button onclick="assessRisk()" class="bg-emerald-600 hover:bg-emerald-500 px-6 py-2 rounded-lg text-sm font-medium transition">Assess Risk</button>
+                    <div id="riskResults" class="mt-4"></div>
+                </div>
+            </div>
+            
+            <!-- Sidebar -->
+            <div>
+                <h2 class="text-lg font-semibold mb-4"><i class="fas fa-chart-pie text-purple-400 mr-2"></i>Threat Landscape</h2>
+                <div class="space-y-2">
+                    {% for cat_id, cat in dashboard.categories.items() %}
+                    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:{{cat.color}}15">
+                            <i class="fas {{cat.icon}}" style="color:{{cat.color}}"></i>
+                        </div>
+                        <div class="flex-1">
+                            <div class="text-sm text-gray-200">{{cat.name}}</div>
+                            <div class="text-xs" style="color:{{cat.color}}">Trend: {{cat.trend}} {% if cat.trend == 'increasing' %}📈{% elif cat.trend == 'decreasing' %}📉{% else %}➡️{% endif %}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </main>
+    <script>
+    async function runScan() {
+        const target = document.getElementById('scanTarget').value.trim();
+        if (!target) return;
+        try {
+            const res = await fetch('/api/scan', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target,scan_type:'quick'})});
+            const data = await res.json();
+            const s = data.summary;
+            const gradeColors = {A:'#10b981',B:'#34d399',C:'#f59e0b',D:'#f97316',F:'#ef4444'};
+            document.getElementById('scanResults').innerHTML = `
+                <div class="flex items-center gap-4 mb-4"><div class="text-4xl font-black" style="color:${gradeColors[s.grade]}">${s.grade}</div><div><div class="text-sm text-gray-300">Security Score: ${s.security_score}/100</div><div class="text-xs text-gray-500">${s.total_findings} findings (${s.critical} critical, ${s.high} high)</div></div></div>
+                ${data.findings.map(f=>{const c=f.severity==='critical'?'#ef4444':f.severity==='high'?'#f97316':'#f59e0b';return`<div class="bg-gray-800/50 rounded-lg p-3 mb-2"><div class="flex justify-between"><span class="text-sm font-medium text-gray-200">${f.name}</span><span class="text-xs px-2 py-0.5 rounded" style="background:${c}15;color:${c}">${f.severity}</span></div><p class="text-xs text-gray-400 mt-1">${f.description}</p><p class="text-xs text-emerald-500 mt-1">Fix: ${f.fix}</p></div>`;}).join('')}
+                <p class="text-xs text-gray-600 mt-2 italic">${data.disclaimer}</p>
+            `;
+        } catch(e) { console.error(e); }
+    }
+    
+    async function assessRisk() {
+        const stack = document.getElementById('techStack').value.split(',').map(s=>s.trim()).filter(Boolean);
+        if (!stack.length) return;
+        try {
+            const res = await fetch('/api/risk-assessment', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tech_stack:stack})});
+            const data = await res.json();
+            const rlc = {CRITICAL:'#ef4444',HIGH:'#f97316',MEDIUM:'#f59e0b',LOW:'#10b981'};
+            document.getElementById('riskResults').innerHTML = `
+                <div class="flex items-center gap-3 mb-3"><span class="text-3xl font-black" style="color:${rlc[data.risk_level]}">${data.risk_score}</span><span class="px-3 py-1 rounded-full text-xs font-bold" style="background:${rlc[data.risk_level]}15;color:${rlc[data.risk_level]}">${data.risk_level}</span><span class="text-sm text-gray-400">${data.vulnerabilities_found} vulnerabilities found</span></div>
+                ${data.vulnerabilities.map(v=>`<div class="bg-red-500/5 border border-red-500/10 rounded-lg p-3 mb-2"><span class="text-xs font-mono text-red-400">${v.id}</span> <span class="text-sm text-gray-300">${v.title}</span><span class="text-xs text-gray-500 ml-2">CVSS ${v.cvss}</span></div>`).join('')}
+                <div class="mt-3">${data.recommendations.map(r=>`<p class="text-xs text-gray-400 mb-1">→ ${r}</p>`).join('')}</div>
+            `;
+        } catch(e) { console.error(e); }
+    }
+    
+    function showCVE(id) { window.open('https://nvd.nist.gov/vuln/detail/'+id, '_blank'); }
+    </script>
+</body>
+</html>
